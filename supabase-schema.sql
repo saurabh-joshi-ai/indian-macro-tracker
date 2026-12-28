@@ -43,3 +43,9 @@ create policy "Users can insert their own preferences"
   on public.user_preferences for insert with check (auth.uid() = user_id);
 create policy "Users can update their own preferences"
   on public.user_preferences for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Let signed-in users reach these tables through the Data API.
+-- Row Level Security above still limits each person to their own rows.
+grant usage on schema public to authenticated;
+grant select, insert, delete on public.food_logs to authenticated;
+grant select, insert, update on public.user_preferences to authenticated;

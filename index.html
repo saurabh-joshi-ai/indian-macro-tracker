@@ -18,7 +18,7 @@ button.danger{background:#fff0ee;color:var(--red);border:1px solid #f3d2ce}
 button:disabled{opacity:.5;cursor:not-allowed}
 input,select{font:inherit;border:1px solid #d8e1da;border-radius:9px;padding:10px;background:white;color:var(--ink);width:100%;min-width:0}
 label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:0 0 5px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .metric small{color:var(--muted);display:block;font-weight:650}.metric strong{font-size:25px;display:block;margin:4px 0}.metric span{font-size:12px;color:var(--muted)}
 .progress{height:7px;background:#edf1ed;border-radius:9px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:#39856b;border-radius:9px;width:0}
@@ -103,11 +103,11 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:460px;width:calc(100% 
  </div>
  <div class="row" style="margin-top:16px"><button id="saveTargets">Save targets</button><button class="secondary" id="closeTargets">Cancel</button></div>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@sbClient/sbClient-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Add your sbClient project URL and anon/publishable key here after setup. */
-const sbClient_URL = "https://jlbbwgxlizforyergbyu.sbClient.co";
-const sbClient_ANON_KEY = "sb_publishable_D2KVpVLLrhjNQG913afPyw_wC2Gltsi";
+/* Add your Supabase project URL and anon/publishable key here after setup. */
+const SUPABASE_URL = "https://jlbbwgxlizforyergbyu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_D2KVpVLLrhjNQG913afPyw_wC2Gltsi";
 const foods = [
 ["Egg, whole, boiled",1,"piece",78,0.6,0,6.3,5.3],
 ["Egg, whole, raw",100,"g",143,0.7,0,12.6,9.5],
@@ -162,8 +162,9 @@ const meals=["Breakfast","Lunch","Evening snack","Dinner"];
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toLocaleDateString("en-CA");
 let targets={carb:50,protein:110,fiber:28,fat:null,kcal:null};
-let logs=[],user=null,sbClient=null,customFoods=[];
-const configured=()=>sbClient_URL && sbClient_ANON_KEY && window.supabase;
+/* "db" must not be renamed to "supabase": the library already uses that global name. */
+let logs=[],user=null,db=null,customFoods=JSON.parse(localStorage.getItem("macro_custom_foods")||"[]");
+const configured=()=>SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase;
 function foodMacros(food,amount){const factor=amount/food.base;return {kcal:food.kcal*factor,carb:food.carb*factor,fiber:food.fiber*factor,protein:food.protein*factor,fat:food.fat*factor};}
 function n(v){return Number(v||0)}
 function net(t){return Math.max(0,t.carb-t.fiber)}
@@ -171,28 +172,32 @@ function allFoods(){return [...foods,...customFoods]}
 function selectedDate(){return $("logDate").value}
 function totals(){return logs.reduce((a,x)=>{a.kcal+=x.kcal;a.carb+=x.carb;a.fiber+=x.fiber;a.protein+=x.protein;a.fat+=x.fat;return a},{kcal:0,carb:0,fiber:0,protein:0,fat:0})}
 function progressCard(title,value,target,unit,subtract=false){let pct=target?Math.min(100,(value/target)*100):0;let suffix=target?` / ${target} ${unit}`:" · target not set";return `<div class="card metric"><small>${title}</small><strong>${value.toFixed(1)} <span>${unit}</span></strong><span>${target?suffix:"Target not set"}</span>${target?`<div class="progress"><i style="width:${pct}%"></i></div>`:""}</div>`}
-function renderMetrics(){let t=totals();$("metrics").innerHTML=progressCard("Net carbs",net(t),targets.carb,"g")+progressCard("Protein",t.protein,targets.protein,"g")+progressCard("Fibre",t.fiber,targets.fiber,"g")+progressCard("Fat",t.fat,targets.fat,"g");}
+function renderMetrics(){let t=totals();$("metrics").innerHTML=progressCard("Calories",t.kcal,targets.kcal,"kcal")+progressCard("Net carbs",net(t),targets.carb,"g")+progressCard("Protein",t.protein,targets.protein,"g")+progressCard("Fibre",t.fiber,targets.fiber,"g")+progressCard("Fat",t.fat,targets.fat,"g");}
 function renderDiary(){let t=totals();$("diary").innerHTML=meals.map(m=>{let arr=logs.filter(x=>x.meal===m);let subtotal=arr.reduce((a,x)=>a+net(x),0);return `<div class="meal"><div class="meal-head"><h3>${m}</h3><span class="tiny muted">${subtotal.toFixed(1)} g net carbs</span></div>${arr.length?arr.map(x=>`<div class="food-row"><div><strong>${escapeHtml(x.name)}</strong><small>${x.amount} ${escapeHtml(x.unit)} · ${x.kcal.toFixed(0)} kcal · C ${x.carb.toFixed(1)} / P ${x.protein.toFixed(1)} / F ${x.fat.toFixed(1)} / Fi ${x.fiber.toFixed(1)} g</small></div><div class="food-actions"><b>${net(x).toFixed(1)} C</b><button class="danger" data-remove="${x.id}" aria-label="Remove">×</button></div></div>`).join(""):`<p class="tiny muted">Nothing logged yet.</p>`}</div>`}).join("");$("diary").querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeLog(b.dataset.remove));}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){renderMetrics();renderDiary();}
 function showSearch(){let q=$("foodSearch").value.trim().toLowerCase();let results=allFoods().filter(f=>!q||f.name.toLowerCase().includes(q)).slice(0,18);$("searchResults").innerHTML=results.map(f=>`<button class="result" data-food="${f.id}" data-custom="${f.custom?1:0}"><span><b>${escapeHtml(f.name)}</b><br><small class="muted">per ${f.base} ${f.unit} · ${f.kcal} kcal · net C ${net(f).toFixed(1)} g · P ${f.protein} g</small></span><span>＋</span></button>`).join("")||`<p class="tiny muted">No match. Add it as a custom food below.</p>`;$("searchResults").querySelectorAll("[data-food]").forEach(b=>b.onclick=()=>addFood(allFoods().find(f=>String(f.id)===b.dataset.food),b.dataset.custom==="1"));}
 function addFood(food,isCustom=false){if(!food)return;let amount=prompt(`How much ${food.name}? Enter amount in ${food.unit}:`,String(food.base));if(amount===null)return;amount=n(amount);if(amount<=0)return alert("Enter a quantity greater than zero.");let m=foodMacros(food,amount);let meal=prompt("Which meal? Type Breakfast, Lunch, Evening snack or Dinner:", "Lunch");if(!meal)return;meal=meals.find(x=>x.toLowerCase()===meal.toLowerCase());if(!meal)return alert("Please use one of the four meal names shown.");let item={id:crypto.randomUUID(),date:selectedDate(),meal,name:food.name,amount,unit:food.unit,...m};logs.push(item);saveLog(item);render();}
-async function saveLog(item){if(sbClient&&user){let {error}=await sbClient.from("food_logs").insert({id:item.id,user_id:user.id,log_date:item.date,meal:item.meal,food_name:item.name,amount:item.amount,unit:item.unit,calories:item.kcal,total_carbs:item.carb,fiber:item.fiber,protein:item.protein,fat:item.fat});if(error)alert("Cloud save failed: "+error.message);}else{saveLocal();}}
-async function removeLog(id){logs=logs.filter(x=>x.id!==id);if(sbClient&&user){await sbClient.from("food_logs").delete().eq("id",id);}render();}
-async function loadLogs(){if(sbClient&&user){let {data,error}=await sbClient.from("food_logs").select("*").eq("log_date",selectedDate()).order("created_at");if(error){alert("Could not load cloud diary: "+error.message);return;}logs=(data||[]).map(x=>({id:x.id,date:x.log_date,meal:x.meal,name:x.food_name,amount:Number(x.amount),unit:x.unit,kcal:Number(x.calories),carb:Number(x.total_carbs),fiber:Number(x.fiber),protein:Number(x.protein),fat:Number(x.fat)}));}else{logs=JSON.parse(localStorage.getItem("macro_"+selectedDate())||"[]");}render();}
-function saveLocal(){if(!sbClient||!user)localStorage.setItem("macro_"+selectedDate(),JSON.stringify(logs));}
+async function saveLog(item){if(db&&user){let {error}=await db.from("food_logs").insert({id:item.id,user_id:user.id,log_date:item.date,meal:item.meal,food_name:item.name,amount:item.amount,unit:item.unit,calories:item.kcal,total_carbs:item.carb,fiber:item.fiber,protein:item.protein,fat:item.fat});if(error){logs=logs.filter(x=>x.id!==item.id);render();alert("Cloud save failed: "+error.message);}}else{saveLocal();}}
+async function removeLog(id){if(db&&user){let {error}=await db.from("food_logs").delete().eq("id",id);if(error)return alert("Could not remove: "+error.message);}logs=logs.filter(x=>x.id!==id);saveLocal();render();}
+async function loadLogs(){if(db&&user){let {data,error}=await db.from("food_logs").select("*").eq("log_date",selectedDate()).order("created_at");if(error){alert("Could not load cloud diary: "+error.message);return;}logs=(data||[]).map(x=>({id:x.id,date:x.log_date,meal:x.meal,name:x.food_name,amount:Number(x.amount),unit:x.unit,kcal:Number(x.calories),carb:Number(x.total_carbs),fiber:Number(x.fiber),protein:Number(x.protein),fat:Number(x.fat)}));}else{logs=JSON.parse(localStorage.getItem("macro_"+selectedDate())||"[]");}render();}
+function saveLocal(){if(!db||!user)localStorage.setItem("macro_"+selectedDate(),JSON.stringify(logs));}
 function updateTargets(){targets={carb:n($("tCarb").value),protein:n($("tProtein").value),fiber:n($("tFiber").value),fat:$("tFat").value===""?null:n($("tFat").value),kcal:$("tKcal").value===""?null:n($("tKcal").value)};localStorage.setItem("macro_targets",JSON.stringify(targets));savePreferences();renderMetrics();}
-async function loadPreferences(){if(sbClient&&user){let {data,error}=await sbClient.from("user_preferences").select("targets,custom_foods").eq("user_id",user.id).maybeSingle();if(error){console.warn("Preferences could not load",error.message);return;}if(data){targets=data.targets||targets;customFoods=(data.custom_foods||[]).map((f,i)=>({...f,id:f.id||"cloud-custom-"+i,custom:true}));localStorage.setItem("macro_targets",JSON.stringify(targets));}else{await savePreferences();}}}
-async function savePreferences(){localStorage.setItem("macro_targets",JSON.stringify(targets));if(sbClient&&user){let {error}=await sbClient.from("user_preferences").upsert({user_id:user.id,targets,custom_foods:customFoods,updated_at:new Date().toISOString()});if(error)console.warn("Preferences cloud save failed",error.message);}}
+async function loadPreferences(){if(db&&user){let {data,error}=await db.from("user_preferences").select("targets,custom_foods").eq("user_id",user.id).maybeSingle();if(error){console.warn("Preferences could not load",error.message);return;}if(data){targets=data.targets||targets;customFoods=(data.custom_foods||[]).map((f,i)=>({...f,id:f.id||"cloud-custom-"+i,custom:true}));localStorage.setItem("macro_targets",JSON.stringify(targets));localStorage.setItem("macro_custom_foods",JSON.stringify(customFoods));showSearch();renderMetrics();}else{await savePreferences();}}}
+async function savePreferences(){localStorage.setItem("macro_targets",JSON.stringify(targets));localStorage.setItem("macro_custom_foods",JSON.stringify(customFoods));if(db&&user){let {error}=await db.from("user_preferences").upsert({user_id:user.id,targets,custom_foods:customFoods,updated_at:new Date().toISOString()});if(error)console.warn("Preferences cloud save failed",error.message);}}
 function openTargets(){["carb","protein","fiber","fat","kcal"].forEach(k=>$("t"+k[0].toUpperCase()+k.slice(1)).value=targets[k]??"");$("targetDialog").showModal();}
 function exportCSV(){let rows=[["Date","Meal","Food","Amount","Unit","Calories","Total carbs g","Fibre g","Net carbs g","Protein g","Fat g"],...logs.map(x=>[x.date,x.meal,x.name,x.amount,x.unit,x.kcal.toFixed(1),x.carb.toFixed(1),x.fiber.toFixed(1),net(x).toFixed(1),x.protein.toFixed(1),x.fat.toFixed(1)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="macro-diary-"+selectedDate()+".csv";a.click();URL.revokeObjectURL(a.href);}
-async function connect(){if(!configured()){alert("First add your sbClient project URL and anon/publishable key in index.html, then publish again.");return;}sbClient=window.supabase.createClient(sbClient_URL,sbClient_ANON_KEY);let {data}=await sbClient.auth.getSession();user=data.session?.user||null;sbClient.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;setStatus();if(user){loadPreferences().then(()=>{showSearch();loadLogs();});}});setStatus();if(user){await loadPreferences();showSearch();await loadLogs();}}
+function client(){if(!db&&configured())db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return db;}
+function connect(){let problem=new URLSearchParams(location.hash.slice(1)).get("error_description");if(problem){$("authPanel").classList.remove("hidden");$("authMessage").textContent="Sign-in failed: "+problem+". Request a new link.";}
+client().auth.onAuthStateChange((_event,session)=>{let next=session?.user||null;let changed=next?.id!==user?.id;user=next;setStatus();if(!changed)return;
+/* setTimeout: Supabase calls made directly inside this callback can hang */
+setTimeout(async()=>{if(user){$("authPanel").classList.add("hidden");await loadPreferences();}showSearch();await loadLogs();},0);});}
 function setStatus(){$("syncStatus").textContent=user?"Synced · "+user.email:configured()?"Not signed in":"Local preview";$("syncStatus").className="status"+(user?"":" off");$("authBtn").textContent=user?"Sign out":"Connect account";}
 $("logDate").value=today();targets=JSON.parse(localStorage.getItem("macro_targets")||"null")||targets;
 $("foodSearch").addEventListener("input",showSearch);$("logDate").addEventListener("change",loadLogs);$("todayBtn").onclick=()=>{$("logDate").value=today();loadLogs();};$("targetsBtn").onclick=openTargets;$("saveTargets").onclick=()=>{updateTargets();$("targetDialog").close();};$("closeTargets").onclick=()=>$("targetDialog").close();$("exportBtn").onclick=exportCSV;
 $("addCustom").onclick=()=>{let name=$("customName").value.trim(),base=n($("customQty").value);if(!name||base<=0)return alert("Enter a food name and a valid quantity.");let f={id:"custom-"+Date.now(),name,base,unit:"g",kcal:n($("customKcal").value),carb:n($("customCarb").value),fiber:n($("customFiber").value),protein:n($("customProtein").value),fat:n($("customFat").value),custom:true};customFoods.push(f);savePreferences();showSearch();$("foodSearch").value=name;};
-$("authBtn").onclick=async()=>{if(user){await sbClient.auth.signOut();user=null;setStatus();return;}$("authPanel").classList.toggle("hidden");};
-$("sendLink").onclick=async()=>{if(!configured())return alert("Add sbClient project settings first.");sbClient=window.sbClient.createClient(sbClient_URL,sbClient_ANON_KEY);let email=$("email").value.trim();if(!email)return alert("Enter your email.");let {error}=await sbClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});$("authMessage").textContent=error?error.message:"Sign-in link sent. Check your email.";};
-if(configured())connect();else setStatus();showSearch();loadLogs();
+$("authBtn").onclick=async()=>{if(user){await db.auth.signOut();return;}$("authPanel").classList.toggle("hidden");};
+$("sendLink").onclick=async()=>{if(!client())return alert("Sign-in is unavailable. Check your internet connection and reload.");let email=$("email").value.trim();if(!email)return alert("Enter your email.");let {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});$("authMessage").textContent=error?error.message:"Sign-in link sent. Check your email.";};
+if(configured())connect();setStatus();showSearch();loadLogs();
 </script>
 </body></html>
