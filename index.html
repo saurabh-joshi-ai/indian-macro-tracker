@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173c35">
+<title>My Indian Macro Tracker</title>
+<style>
+:root{--bg:#f5f7f4;--card:#fff;--ink:#1e2c27;--muted:#68766f;--line:#e3e9e4;--green:#1c6651;--soft:#eaf3ee;--amber:#a86b19;--red:#b44b43;--shadow:0 8px 28px rgba(22,48,37,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#173c35;color:white;padding:22px max(18px,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:22px;margin:0;font-weight:750}header p{margin:3px 0 0;color:#c8ddd4;font-size:13px}
+main{max-width:1100px;margin:22px auto;padding:0 16px 40px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#edf2ee;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:#fff0ee;color:var(--red);border:1px solid #f3d2ce}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{font:inherit;border:1px solid #d8e1da;border-radius:9px;padding:10px;background:white;color:var(--ink);width:100%;min-width:0}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:0 0 5px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.metric small{color:var(--muted);display:block;font-weight:650}.metric strong{font-size:25px;display:block;margin:4px 0}.metric span{font-size:12px;color:var(--muted)}
+.progress{height:7px;background:#edf1ed;border-radius:9px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:#39856b;border-radius:9px;width:0}
+.section-title{font-size:17px;margin:0 0 12px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:14px}
+.row{display:flex;gap:9px;align-items:end}.row>*{flex:1}.form-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px}
+.meal{margin-top:12px}.meal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.meal-head h3{margin:0;font-size:15px}
+.food-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.food-row:first-of-type{border-top:0}.food-row strong{display:block;font-size:14px}.food-row small{color:var(--muted)}
+.food-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}.food-actions b{font-size:13px}
+.chip{display:inline-block;padding:4px 8px;border-radius:20px;background:var(--soft);color:var(--green);font-size:11px;font-weight:700}
+.muted{color:var(--muted)}.tiny{font-size:12px}.notice{padding:12px;background:#fff8e9;border:1px solid #f1dfb9;border-radius:12px;color:#70501e;font-size:13px}
+.search-results{max-height:230px;overflow:auto;margin-top:8px}.result{width:100%;text-align:left;background:white;color:var(--ink);border:1px solid var(--line);margin-top:6px;display:flex;justify-content:space-between;gap:10px}
+.result:hover{background:#f3f8f4}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:8px 11px;font-size:13px}
+.hidden{display:none!important}.right{text-align:right}.auth{max-width:430px;margin:50px auto}.auth h2{margin-top:0}.status{font-size:12px;color:#d9eee4}.status.off{color:#ffe2a9}
+dialog{border:0;border-radius:16px;padding:22px;max-width:460px;width:calc(100% - 30px);box-shadow:0 20px 80px #10251d55}dialog::backdrop{background:#10251d88}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:480px){header{padding:17px}h1{font-size:19px}.grid{gap:8px}.card{padding:13px}.metric strong{font-size:22px}.form-grid{grid-template-columns:1fr 1fr}.form-grid .wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>My Indian Macro Tracker</h1><p>Simple food logging · Indian foods · Daily macro totals</p></div>
+ <div class="right"><div id="syncStatus" class="status off">Local preview</div><button id="authBtn" class="secondary" style="margin-top:7px">Connect account</button></div>
+</header>
+<main>
+ <section id="authPanel" class="card auth hidden">
+  <h2>Sync your food diary</h2>
+  <p class="muted">Enter your email and we'll send a secure sign-in link. Your entries will then sync across devices.</p>
+  <label>Email address</label><input id="email" type="email" placeholder="you@example.com">
+  <button id="sendLink" style="width:100%;margin-top:10px">Send sign-in link</button>
+  <p id="authMessage" class="tiny muted"></p>
+ </section>
+ <section id="app">
+  <div class="topbar">
+   <div class="row" style="max-width:310px;align-items:center"><div><label for="logDate">Diary date</label><input id="logDate" type="date"></div></div>
+   <div class="tabs"><button class="secondary" id="todayBtn">Today</button><button class="secondary" id="targetsBtn">Edit targets</button><button class="secondary" id="exportBtn">Export CSV</button></div>
+  </div>
+  <div class="grid" id="metrics"></div>
+  <div class="layout">
+   <section class="card">
+    <h2 class="section-title">Add food</h2>
+    <label for="foodSearch">Search Indian foods</label>
+    <input id="foodSearch" placeholder="Try paneer, cooked rice, moong sprouts, egg…">
+    <div id="searchResults" class="search-results"></div>
+    <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:13px">
+     <h3 style="font-size:14px;margin:0 0 10px">Add custom food</h3>
+     <div class="form-grid">
+      <div class="wide"><label>Food name</label><input id="customName" placeholder="e.g. homemade bhindi"></div>
+      <div><label>Quantity (g)</label><input id="customQty" type="number" min="0" value="100"></div>
+      <div><label>Calories</label><input id="customKcal" type="number" min="0" placeholder="kcal"></div>
+      <div><label>Carbs (g)</label><input id="customCarb" type="number" min="0" step=".1" placeholder="Total carbs"></div>
+      <div><label>Fibre (g)</label><input id="customFiber" type="number" min="0" step=".1" placeholder="Fibre"></div>
+      <div><label>Protein (g)</label><input id="customProtein" type="number" min="0" step=".1" placeholder="Protein"></div>
+      <div><label>Fat (g)</label><input id="customFat" type="number" min="0" step=".1" placeholder="Fat"></div>
+     </div>
+     <button id="addCustom" style="margin-top:10px">Add custom food</button>
+     <p class="tiny muted">Custom food values are for the quantity entered. Use a nutrition label or a trusted food database when possible.</p>
+    </div>
+   </section>
+   <section class="card">
+    <h2 class="section-title">Your food diary</h2>
+    <div id="diary"></div>
+    <div class="notice" style="margin-top:14px">Net carbs = total carbs − fibre. For the daily target, this tracker displays net carbs. Food values are estimates and vary by recipe, brand and cooking method.</div>
+   </section>
+  </div>
+  <section class="card" style="margin-top:14px">
+   <h2 class="section-title">How to use it</h2>
+   <p class="tiny muted">Search a food, choose a meal, enter the amount in grams (or units for eggs), then add it. The dashboard updates automatically. You can remove entries and export your diary as CSV.</p>
+   <p class="tiny muted">Starting targets are editable: net carbs 50 g, protein 110 g, fibre 28 g. Fat and calories are left unset until you choose a suitable calorie target with your dietitian.</p>
+  </section>
+ </section>
+</main>
+<dialog id="targetDialog">
+ <h2 style="margin-top:0">Daily targets</h2>
+ <p class="tiny muted">Set your own targets. Fat and calories are optional.</p>
+ <div class="form-grid">
+  <div><label>Net carbs (g)</label><input id="tCarb" type="number" min="0"></div>
+  <div><label>Protein (g)</label><input id="tProtein" type="number" min="0"></div>
+  <div><label>Fibre (g)</label><input id="tFiber" type="number" min="0"></div>
+  <div><label>Fat (g, optional)</label><input id="tFat" type="number" min="0" placeholder="Not set"></div>
+  <div><label>Calories (optional)</label><input id="tKcal" type="number" min="0" placeholder="Not set"></div>
+ </div>
+ <div class="row" style="margin-top:16px"><button id="saveTargets">Save targets</button><button class="secondary" id="closeTargets">Cancel</button></div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Add your Supabase project URL and anon/publishable key here after setup. */
+const SUPABASE_URL = "https://jlbbwgxlizforyergbyu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_D2KVpVLLrhjNQG913afPyw_wC2Gltsi";
+const foods = [
+["Egg, whole, boiled",1,"piece",78,0.6,0,6.3,5.3],
+["Egg, whole, raw",100,"g",143,0.7,0,12.6,9.5],
+["Chicken breast, cooked",100,"g",165,0,0,31,3.6],
+["Chicken thigh, cooked",100,"g",209,0,0,26,10.9],
+["Chicken curry, homemade",100,"g",165,4,0.5,17,9],
+["Fish, cooked",100,"g",130,0,0,24,4],
+["Paneer, regular",100,"g",265,3.6,0,18.3,20.8],
+["Tofu, firm",100,"g",144,2.8,2.3,17.3,8.7],
+["Soya chunks, dry",100,"g",345,33,13,52,0.5],
+["Moong sprouts, raw",100,"g",30,6,1.8,3,0.2],
+["Matki sprouts, raw",100,"g",60,9,2,4,0.5],
+["Green moong, boiled",100,"g",105,19,7.6,7,0.4],
+["Chana, boiled",100,"g",164,27.4,7.6,8.9,2.6],
+["Rajma, boiled",100,"g",127,22.8,6.4,8.7,0.5],
+["Curd, plain whole milk",100,"g",61,4.7,0,3.5,3.3],
+["Milk, whole",100,"ml",61,4.8,0,3.2,3.3],
+["Mushroom, button",100,"g",22,3.3,1,3.1,0.3],
+["Cucumber",100,"g",15,3.6,0.5,0.7,0.1],
+["Spinach",100,"g",23,3.6,2.2,2.9,0.4],
+["Cauliflower",100,"g",25,5,2,1.9,0.3],
+["Cabbage",100,"g",25,5.8,2.5,1.3,0.1],
+["Capsicum",100,"g",20,4.6,1.7,0.9,0.2],
+["Broccoli",100,"g",34,6.6,2.6,2.8,0.4],
+["Bottle gourd (lauki)",100,"g",14,3.4,1.2,0.6,0.02],
+["Ridge gourd (dodka)",100,"g",20,4.3,1.1,1.2,0.2],
+["Tomato",100,"g",18,3.9,1.2,0.9,0.2],
+["Onion",100,"g",40,9.3,1.7,1.1,0.1],
+["Carrot",100,"g",41,9.6,2.8,0.9,0.2],
+["Green beans",100,"g",31,7,3.4,1.8,0.2],
+["Brinjal",100,"g",25,5.9,3,1,0.2],
+["Okra (bhindi)",100,"g",33,7.5,3.2,1.9,0.2],
+["Pumpkin",100,"g",26,6.5,0.5,1,0.1],
+["Guava",100,"g",68,14.3,5.4,2.6,1],
+["Strawberry",100,"g",32,7.7,2,0.7,0.3],
+["Papaya",100,"g",43,10.8,1.7,0.5,0.3],
+["Apple",100,"g",52,13.8,2.4,0.3,0.2],
+["Banana",100,"g",89,22.8,2.6,1.1,0.3],
+["Almonds",100,"g",579,21.6,12.5,21.2,49.9],
+["Peanuts, roasted",100,"g",585,21.5,8.4,24.4,49.7],
+["Flaxseed",100,"g",534,28.9,27.3,18.3,42.2],
+["Chia seeds",100,"g",486,42.1,34.4,16.5,30.7],
+["Olive/groundnut oil",5,"g",45,0,0,0,5],
+["Ghee",5,"g",45,0,0,0,5],
+["Cooked white rice",100,"g",130,28.2,0.4,2.7,0.3],
+["Cooked roti, plain",40,"g",110,18,2.5,3.2,2.8],
+["Poha, cooked",100,"g",130,25,1,2.5,3],
+["Idli",1,"piece",58,12,0.5,2,0.2],
+["Dosa, plain",1,"piece",133,18,0.8,3.5,5]
+].map((f,i)=>({id:i,name:f[0],base:f[1],unit:f[2],kcal:f[3],carb:f[4],fiber:f[5],protein:f[6],fat:f[7]}));
+const meals=["Breakfast","Lunch","Evening snack","Dinner"];
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString("en-CA");
+let targets={carb:50,protein:110,fiber:28,fat:null,kcal:null};
+let logs=[],user=null,supabase=null,customFoods=[];
+const configured=()=>SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase;
+function foodMacros(food,amount){const factor=amount/food.base;return {kcal:food.kcal*factor,carb:food.carb*factor,fiber:food.fiber*factor,protein:food.protein*factor,fat:food.fat*factor};}
+function n(v){return Number(v||0)}
+function net(t){return Math.max(0,t.carb-t.fiber)}
+function allFoods(){return [...foods,...customFoods]}
+function selectedDate(){return $("logDate").value}
+function totals(){return logs.reduce((a,x)=>{a.kcal+=x.kcal;a.carb+=x.carb;a.fiber+=x.fiber;a.protein+=x.protein;a.fat+=x.fat;return a},{kcal:0,carb:0,fiber:0,protein:0,fat:0})}
+function progressCard(title,value,target,unit,subtract=false){let pct=target?Math.min(100,(value/target)*100):0;let suffix=target?` / ${target} ${unit}`:" · target not set";return `<div class="card metric"><small>${title}</small><strong>${value.toFixed(1)} <span>${unit}</span></strong><span>${target?suffix:"Target not set"}</span>${target?`<div class="progress"><i style="width:${pct}%"></i></div>`:""}</div>`}
+function renderMetrics(){let t=totals();$("metrics").innerHTML=progressCard("Net carbs",net(t),targets.carb,"g")+progressCard("Protein",t.protein,targets.protein,"g")+progressCard("Fibre",t.fiber,targets.fiber,"g")+progressCard("Fat",t.fat,targets.fat,"g");}
+function renderDiary(){let t=totals();$("diary").innerHTML=meals.map(m=>{let arr=logs.filter(x=>x.meal===m);let subtotal=arr.reduce((a,x)=>a+net(x),0);return `<div class="meal"><div class="meal-head"><h3>${m}</h3><span class="tiny muted">${subtotal.toFixed(1)} g net carbs</span></div>${arr.length?arr.map(x=>`<div class="food-row"><div><strong>${escapeHtml(x.name)}</strong><small>${x.amount} ${escapeHtml(x.unit)} · ${x.kcal.toFixed(0)} kcal · C ${x.carb.toFixed(1)} / P ${x.protein.toFixed(1)} / F ${x.fat.toFixed(1)} / Fi ${x.fiber.toFixed(1)} g</small></div><div class="food-actions"><b>${net(x).toFixed(1)} C</b><button class="danger" data-remove="${x.id}" aria-label="Remove">×</button></div></div>`).join(""):`<p class="tiny muted">Nothing logged yet.</p>`}</div>`}).join("");$("diary").querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeLog(b.dataset.remove));}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){renderMetrics();renderDiary();}
+function showSearch(){let q=$("foodSearch").value.trim().toLowerCase();let results=allFoods().filter(f=>!q||f.name.toLowerCase().includes(q)).slice(0,18);$("searchResults").innerHTML=results.map(f=>`<button class="result" data-food="${f.id}" data-custom="${f.custom?1:0}"><span><b>${escapeHtml(f.name)}</b><br><small class="muted">per ${f.base} ${f.unit} · ${f.kcal} kcal · net C ${net(f).toFixed(1)} g · P ${f.protein} g</small></span><span>＋</span></button>`).join("")||`<p class="tiny muted">No match. Add it as a custom food below.</p>`;$("searchResults").querySelectorAll("[data-food]").forEach(b=>b.onclick=()=>addFood(allFoods().find(f=>String(f.id)===b.dataset.food),b.dataset.custom==="1"));}
+function addFood(food,isCustom=false){if(!food)return;let amount=prompt(`How much ${food.name}? Enter amount in ${food.unit}:`,String(food.base));if(amount===null)return;amount=n(amount);if(amount<=0)return alert("Enter a quantity greater than zero.");let m=foodMacros(food,amount);let meal=prompt("Which meal? Type Breakfast, Lunch, Evening snack or Dinner:", "Lunch");if(!meal)return;meal=meals.find(x=>x.toLowerCase()===meal.toLowerCase());if(!meal)return alert("Please use one of the four meal names shown.");let item={id:crypto.randomUUID(),date:selectedDate(),meal,name:food.name,amount,unit:food.unit,...m};logs.push(item);saveLog(item);render();}
+async function saveLog(item){if(supabase&&user){let {error}=await supabase.from("food_logs").insert({id:item.id,user_id:user.id,log_date:item.date,meal:item.meal,food_name:item.name,amount:item.amount,unit:item.unit,calories:item.kcal,total_carbs:item.carb,fiber:item.fiber,protein:item.protein,fat:item.fat});if(error)alert("Cloud save failed: "+error.message);}else{saveLocal();}}
+async function removeLog(id){logs=logs.filter(x=>x.id!==id);if(supabase&&user){await supabase.from("food_logs").delete().eq("id",id);}render();}
+async function loadLogs(){if(supabase&&user){let {data,error}=await supabase.from("food_logs").select("*").eq("log_date",selectedDate()).order("created_at");if(error){alert("Could not load cloud diary: "+error.message);return;}logs=(data||[]).map(x=>({id:x.id,date:x.log_date,meal:x.meal,name:x.food_name,amount:Number(x.amount),unit:x.unit,kcal:Number(x.calories),carb:Number(x.total_carbs),fiber:Number(x.fiber),protein:Number(x.protein),fat:Number(x.fat)}));}else{logs=JSON.parse(localStorage.getItem("macro_"+selectedDate())||"[]");}render();}
+function saveLocal(){if(!supabase||!user)localStorage.setItem("macro_"+selectedDate(),JSON.stringify(logs));}
+function updateTargets(){targets={carb:n($("tCarb").value),protein:n($("tProtein").value),fiber:n($("tFiber").value),fat:$("tFat").value===""?null:n($("tFat").value),kcal:$("tKcal").value===""?null:n($("tKcal").value)};localStorage.setItem("macro_targets",JSON.stringify(targets));savePreferences();renderMetrics();}
+async function loadPreferences(){if(supabase&&user){let {data,error}=await supabase.from("user_preferences").select("targets,custom_foods").eq("user_id",user.id).maybeSingle();if(error){console.warn("Preferences could not load",error.message);return;}if(data){targets=data.targets||targets;customFoods=(data.custom_foods||[]).map((f,i)=>({...f,id:f.id||"cloud-custom-"+i,custom:true}));localStorage.setItem("macro_targets",JSON.stringify(targets));}else{await savePreferences();}}}
+async function savePreferences(){localStorage.setItem("macro_targets",JSON.stringify(targets));if(supabase&&user){let {error}=await supabase.from("user_preferences").upsert({user_id:user.id,targets,custom_foods:customFoods,updated_at:new Date().toISOString()});if(error)console.warn("Preferences cloud save failed",error.message);}}
+function openTargets(){["carb","protein","fiber","fat","kcal"].forEach(k=>$("t"+k[0].toUpperCase()+k.slice(1)).value=targets[k]??"");$("targetDialog").showModal();}
+function exportCSV(){let rows=[["Date","Meal","Food","Amount","Unit","Calories","Total carbs g","Fibre g","Net carbs g","Protein g","Fat g"],...logs.map(x=>[x.date,x.meal,x.name,x.amount,x.unit,x.kcal.toFixed(1),x.carb.toFixed(1),x.fiber.toFixed(1),net(x).toFixed(1),x.protein.toFixed(1),x.fat.toFixed(1)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="macro-diary-"+selectedDate()+".csv";a.click();URL.revokeObjectURL(a.href);}
+async function connect(){if(!configured()){alert("First add your Supabase project URL and anon/publishable key in index.html, then publish again.");return;}supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;setStatus();if(user){loadPreferences().then(()=>{showSearch();loadLogs();});}});setStatus();if(user){await loadPreferences();showSearch();await loadLogs();}}
+function setStatus(){$("syncStatus").textContent=user?"Synced · "+user.email:configured()?"Not signed in":"Local preview";$("syncStatus").className="status"+(user?"":" off");$("authBtn").textContent=user?"Sign out":"Connect account";}
+$("logDate").value=today();targets=JSON.parse(localStorage.getItem("macro_targets")||"null")||targets;
+$("foodSearch").addEventListener("input",showSearch);$("logDate").addEventListener("change",loadLogs);$("todayBtn").onclick=()=>{$("logDate").value=today();loadLogs();};$("targetsBtn").onclick=openTargets;$("saveTargets").onclick=()=>{updateTargets();$("targetDialog").close();};$("closeTargets").onclick=()=>$("targetDialog").close();$("exportBtn").onclick=exportCSV;
+$("addCustom").onclick=()=>{let name=$("customName").value.trim(),base=n($("customQty").value);if(!name||base<=0)return alert("Enter a food name and a valid quantity.");let f={id:"custom-"+Date.now(),name,base,unit:"g",kcal:n($("customKcal").value),carb:n($("customCarb").value),fiber:n($("customFiber").value),protein:n($("customProtein").value),fat:n($("customFat").value),custom:true};customFoods.push(f);savePreferences();showSearch();$("foodSearch").value=name;};
+$("authBtn").onclick=async()=>{if(user){await supabase.auth.signOut();user=null;setStatus();return;}$("authPanel").classList.toggle("hidden");};
+$("sendLink").onclick=async()=>{if(!configured())return alert("Add Supabase project settings first.");supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let email=$("email").value.trim();if(!email)return alert("Enter your email.");let {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});$("authMessage").textContent=error?error.message:"Sign-in link sent. Check your email.";};
+if(configured())connect();else setStatus();showSearch();loadLogs();
+</script>
+</body></html>
